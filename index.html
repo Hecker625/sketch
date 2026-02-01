@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pencil Sketch Generator</title>
+
+<!-- Retro Pixel Font -->
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: "Press Start 2P", monospace;
+        background: radial-gradient(circle at center, #0f3, #030);
+        color: #9f9;
+        text-shadow: 0 0 6px #0f0;
+        overflow-x: hidden;
+    }
+
+    body::before {
+        content: "";
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background-image:
+            linear-gradient(#0a0 1px, transparent 1px),
+            linear-gradient(90deg, #0a0 1px, transparent 1px);
+        background-size: 40px 40px;
+        opacity: 0.15;
+        animation: gridMove 12s linear infinite;
+        z-index: -1;
+    }
+
+    @keyframes gridMove {
+        from { transform: translateY(0); }
+        to { transform: translateY(40px); }
+    }
+
+    .container {
+    width: 480px;
+    margin: 40px auto;
+    padding: 25px;
+    background: rgba(0, 40, 0, 0.8);
+    border: 4px solid #0f0;
+    border-radius: 12px;
+    box-shadow: 0 0 20px #0f0, inset 0 0 20px #0f0;
+
+    /* NEW: center everything inside */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    }
+
+    h2 {
+        margin-bottom: 20px;
+        font-size: 18px;
+        color: #7f7;
+        text-shadow: 0 0 8px #0f0;
+    }
+
+    input, button {
+        width: 100%;
+        padding: 12px;
+        margin-top: 12px;
+        border: 2px solid #0f0;
+        background: #020;
+        color: #9f9;
+        font-family: "Press Start 2P", monospace;
+        border-radius: 6px;
+        box-shadow: 0 0 10px #0f0;
+        transition: 0.2s;
+    }
+
+    input:hover, button:hover {
+        background: #040;
+        box-shadow: 0 0 15px #0f0;
+        cursor: pointer;
+    }
+
+    canvas {
+        margin-top: 20px;
+        max-width: 100%;
+        border: 3px solid #0f0;
+        border-radius: 6px;
+        box-shadow: 0 0 15px #0f0;
+        background: #000;
+    }
+
+    #sizeInfo {
+        margin-top: 10px;
+        font-size: 12px;
+        color: #8f8;
+    }
+
+    /* Slider styling */
+    .sliderContainer {
+        margin-top: 20px;
+        text-align: left;
+    }
+
+    .sliderContainer label {
+        font-size: 12px;
+        color: #7f7;
+    }
+
+    input[type=range] {
+        width: 100%;
+        margin-top: 10px;
+        -webkit-appearance: none;
+        background: transparent;
+    }
+
+    input[type=range]::-webkit-slider-runnable-track {
+        height: 8px;
+        background: #060;
+        border: 2px solid #0f0;
+        border-radius: 4px;
+        box-shadow: 0 0 10px #0f0;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        height: 18px;
+        width: 18px;
+        background: #0f0;
+        border-radius: 50%;
+        box-shadow: 0 0 10px #0f0;
+        margin-top: -5px;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🌿 Retro Arcade Sketch Generator 🕹️</h2>
+
+    <input type="file" id="upload" accept="image/*">
+
+    <p id="sizeInfo"></p>
+
+    <input type="number" id="newWidth" placeholder="Enter new width">
+    <input type="number" id="newHeight" placeholder="Enter new height">
+
+    <div class="sliderContainer">
+        <label>Line Darkness</label>
+        <input type="range" id="darkness" min="0.2" max="2.0" step="0.05" value="1.0">
+    </div>
+
+    <button onclick="generateSketch()">Generate Sketch</button>
+    <button onclick="downloadImage()">Download Sketch</button>
+
+    <canvas id="canvas"></canvas>
+</div>
+
+<script>
+let originalImage = null;
+
+document.getElementById("upload").addEventListener("change", function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const img = new Image();
+    img.onload = function() {
+        originalImage = img;
+
+        document.getElementById("sizeInfo").textContent =
+            `Original size is ${img.width}x${img.height}`;
+    };img.onload = function() {
+    originalImage = img;
+
+    // Show original size
+    document.getElementById("sizeInfo").textContent =
+        `Original size is ${img.width}x${img.height}`;
+
+    // NEW: Pre-fill the input boxes with original size
+    document.getElementById("newWidth").value = img.width;
+    document.getElementById("newHeight").value = img.height;
+    };
+
+    img.src = URL.createObjectURL(file);
+});
+
+function generateSketch() {
+    if (!originalImage) {
+        alert("Upload an image first");
+        return;
+    }
+
+    const newW = parseInt(document.getElementById("newWidth").value);
+    const newH = parseInt(document.getElementById("newHeight").value);
+
+    if (!newW || !newH) {
+        alert("Enter valid width and height");
+        return;
+    }
+
+    const darkness = parseFloat(document.getElementById("darkness").value);
+
+    const canvas = document.getElementById("canvas");
+    canvas.width = newW;
+    canvas.height = newH;
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.drawImage(originalImage, 0, 0, newW, newH);
+
+    let imgData = ctx.getImageData(0, 0, newW, newH);
+    let data = imgData.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+        let gray = data[i] * 0.3 + data[i+1] * 0.59 + data[i+2] * 0.11;
+        data[i] = data[i+1] = data[i+2] = gray;
+    }
+
+    let inverted = new Uint8ClampedArray(data.length);
+    for (let i = 0; i < data.length; i += 4) {
+        inverted[i] = 255 - data[i];
+        inverted[i+1] = 255 - data[i+1];
+        inverted[i+2] = 255 - data[i+2];
+        inverted[i+3] = 255;
+    }
+
+    function blur(data, w, h) {
+        let output = new Uint8ClampedArray(data.length);
+        let kernel = 9;
+        let half = kernel >> 1;
+
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                let sum = 0, count = 0;
+
+                for (let ky = -half; ky <= half; ky++) {
+                    for (let kx = -half; kx <= half; kx++) {
+                        let px = x + kx;
+                        let py = y + ky;
+
+                        if (px >= 0 && px < w && py >= 0 && py < h) {
+                            let idx = (py * w + px) * 4;
+                            sum += data[idx];
+                            count++;
+                        }
+                    }
+                }
+
+                let idx = (y * w + x) * 4;
+                let gray = sum / count;
+
+                output[idx] = output[idx+1] = output[idx+2] = gray;
+                output[idx+3] = 255;
+            }
+        }
+        return output;
+    }
+
+    let blurred = blur(inverted, newW, newH);
+
+    for (let i = 0; i < blurred.length; i += 4) {
+        blurred[i] = 255 - blurred[i];
+        blurred[i+1] = 255 - blurred[i+1];
+        blurred[i+2] = 255 - blurred[i+2];
+    }
+
+    for (let i = 0; i < data.length; i += 4) {
+        let g = data[i];
+        let b = blurred[i];
+
+        let val = g * 255 / (b + 1);
+
+        val = Math.min(255, val * 0.7 * darkness);
+        val = Math.pow(val / 255, 0.6) * 255;
+
+        data[i] = data[i+1] = data[i+2] = val;
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+}
+
+function downloadImage() {
+    const canvas = document.getElementById("canvas");
+    const link = document.createElement("a");
+    link.download = "sketch.png";
+    link.href = canvas.toDataURL();
+    link.click();
+}
+</script>
+
+</body>
+</html>
